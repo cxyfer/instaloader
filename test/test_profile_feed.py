@@ -36,7 +36,7 @@ class ProfilePostsTests(unittest.TestCase):
                 context.doc_id_graphql_query.return_value = self.page()
                 self.assertEqual(list(self.make_profile(context).get_posts()), [])
                 request = context.doc_id_graphql_query.call_args
-                self.assertEqual(request.args[0], '28542612348729311')
+                self.assertEqual(request.args[0], '29156678094015645')
                 self.assertEqual(request.args[1]['username'], 'example')
                 self.assertEqual(request.args[1]['first'], 12)
                 self.assertIsNone(request.args[1]['after'])
@@ -49,7 +49,7 @@ class ProfilePostsTests(unittest.TestCase):
         self.assertEqual([post.mediaid for post in self.make_profile(context).get_posts()], [1, 2, 3])
         requests = context.doc_id_graphql_query.call_args_list
         self.assertEqual([request.args[0] for request in requests],
-                         ['28542612348729311', '28142289515441884'])
+                         ['29156678094015645', '28544666141895803'])
         self.assertEqual(requests[1].args[1]['after'], 'cursor')
         self.assertEqual(requests[1].args[1]['first'], 12)
         self.assertFalse(requests[1].args[1]['include_multi_captions'])
@@ -66,7 +66,7 @@ class ProfilePostsTests(unittest.TestCase):
         resumed.thaw(frozen)
         context.doc_id_graphql_query.return_value = self.page((3,))
         self.assertEqual([post.mediaid for post in resumed], [2, 3])
-        self.assertEqual(context.doc_id_graphql_query.call_args.args[0], '28142289515441884')
+        self.assertEqual(context.doc_id_graphql_query.call_args.args[0], '28544666141895803')
         self.assertEqual(context.doc_id_graphql_query.call_args.args[1]['after'], 'cursor')
         other = self.make_profile(context, 'other').get_posts()
         self.assertNotEqual(iterator.magic, other.magic)

@@ -516,7 +516,7 @@ def main():
                        help='Comma-separated list of HTTP status codes that cause Instaloader to abort, bypassing all '
                             'retry logic.')
     g_how.add_argument('--no-iphone', action='store_true',
-                        help='Do not attempt to download iPhone version of images and videos.')
+                        help='Legacy no-op: browser-compatible media is now used by default.')
 
     g_misc = parser.add_argument_group('Miscellaneous Options')
     g_misc.add_argument('-q', '--quiet', action='store_true',
@@ -580,7 +580,7 @@ def main():
                              check_resume_bbd=not args.use_aged_resume_files,
                              slide=args.slide,
                              fatal_status_codes=args.abort_on,
-                             iphone_support=not args.no_iphone,
+                             iphone_support=False,
                              title_pattern=args.title_pattern,
                              sanitize_paths=args.sanitize_paths)
         exit_code = _main(loader,

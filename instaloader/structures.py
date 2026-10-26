@@ -1406,7 +1406,7 @@ class Profile:
             }
             query_referer = "https://www.instagram.com/{0}/".format(self.username)
             first_data = extract_posts(self._context.doc_id_graphql_query(
-                "28542612348729311", query_variables, query_referer))
+                "29156678094015645", query_variables, query_referer))
             return NodeIterator(
                 context=self._context,
                 query_hash=None,
@@ -1415,7 +1415,7 @@ class Profile:
                 query_variables=query_variables,
                 query_referer=query_referer,
                 is_first=Profile._make_is_newest_checker(),
-                doc_id="28142289515441884",
+                doc_id="28544666141895803",
                 first_data=first_data,
             )
         return NodeIterator(

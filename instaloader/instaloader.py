@@ -284,7 +284,7 @@ class Instaloader:
                  check_resume_bbd: bool = True,
                  slide: Optional[str] = None,
                  fatal_status_codes: Optional[List[int]] = None,
-                 iphone_support: bool = True,
+                 iphone_support: bool = False,
                  title_pattern: Optional[str] = None,
                  sanitize_paths: bool = False):
 

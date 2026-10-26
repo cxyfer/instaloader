@@ -342,7 +342,9 @@ How to Download
 
 .. option:: --no-iphone
 
-   Do not attempt to download iPhone version of images and videos.
+   Legacy no-op. Instaloader uses browser-compatible responses by default and
+   does not access the iPhone API unless ``Instaloader(iphone_support=True)``
+   is passed via the Python API.
 
    .. versionadded:: 4.8
 
