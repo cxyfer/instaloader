@@ -273,10 +273,31 @@ class InstaloaderContext:
 
     def test_login(self) -> Optional[str]:
         """Not meant to be used directly, use :meth:`Instaloader.test_login`."""
+        if self.user_id is None:
+            return None
         try:
-            data = self.graphql_query("d6f4427fbe92d846298cf93df0b937d3", {})
-            return data["data"]["user"]["username"] if data["data"]["user"] is not None else None
-        except (AbortDownloadException, ConnectionException) as err:
+            # The start page has no fb_dtsg if the session is not logged in.
+            if "fb_dtsg" not in self._web_api_tokens():
+                return None
+            # Resolve the session's user ID (from its ds_user_id cookie) with the profile query,
+            # as Profile.from_id() does.
+            # pylint:disable=duplicate-code
+            resp = self.doc_id_graphql_query(
+                '27937681195819736',
+                {
+                    "id": self.user_id,
+                    "render_surface": "PROFILE",
+                    "__relay_internal__pv__PolarisCannesGuardianExperienceEnabledrelayprovider": True,
+                    "__relay_internal__pv__PolarisCASB976ProfileEnabledrelayprovider": False,
+                    "__relay_internal__pv__PolarisRepostsConsumptionEnabledrelayprovider": False,
+                    "__relay_internal__pv__PolarisWebSchoolsEnabledrelayprovider": False,
+                    "enable_integrity_filters": True,
+                },
+                web_api=True,
+            )
+            user = (resp.get("data") or {}).get("user")
+            return user.get("username") if isinstance(user, dict) else None
+        except (AbortDownloadException, ConnectionException, BadResponseException) as err:
             self.error(f"Error when checking if logged in: {err}")
             return None
 
@@ -534,6 +555,8 @@ class InstaloaderContext:
            Removed the internal `_attempt` parameter; retries are no longer implemented by recursion.
         """
         sess = session or self._session
+        is_graphql = (('graphql/query' in path or path == 'api/graphql') and
+                      ('query_hash' in params or 'doc_id' in params))
         rate_limit_key = self._rate_limit_key(path, params, host)
         url = 'https://{0}/{1}'.format(host, path)
 
@@ -563,6 +586,14 @@ class InstaloaderContext:
 
                 self._raise_for_status(resp)
                 resp_json = resp.json()
+                # GraphQL can report throttling in a successful HTTP response.
+                # Reuse the same bounded backoff as an HTTP 429, without treating
+                # unrelated GraphQL failures as rate limits.
+                if is_graphql and isinstance(resp_json, dict):
+                    errors = resp_json.get('errors')
+                    if isinstance(errors, list) and any(
+                            isinstance(error, dict) and error.get('code') == 1675004 for error in errors):
+                        raise TooManyRequestsException("GraphQL rate limit exceeded (error code 1675004).")
                 if 'status' in resp_json and resp_json['status'] != "ok":
                     raise ConnectionException(self._response_error(resp))
                 return resp_json
