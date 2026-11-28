@@ -415,6 +415,13 @@ class Post:
 
     def _obtain_metadata(self):
         if not self._full_metadata_dict:
+            media = None if self._context.is_logged_in else self._obtain_logged_out_media()
+            if media is not None:
+                self._full_metadata_dict = Post._normalize_post_data(media)
+                if self.shortcode != self._full_metadata_dict['shortcode']:
+                    self._node.update(self._full_metadata_dict)
+                    raise PostChangedException
+                return
             resp = self._context.doc_id_graphql_query(
                 "27128499623469141",
                 {
@@ -432,6 +439,28 @@ class Post:
             if self.shortcode != self._full_metadata_dict['shortcode']:
                 self._node.update(self._full_metadata_dict)
                 raise PostChangedException
+
+    def _obtain_logged_out_media(self) -> Optional[Dict[str, Any]]:
+        """The post's media item as the logged-out web app's post page obtains it, or None.
+
+        Logged out, Instagram rate-limits the shortcode web info query (error code 1675004) almost
+        immediately, while the query the logged-out post page itself uses still answers. Its
+        ``if_not_gated_logged_out`` item has the same shape as the web info item, so it is normalized
+        the same way. None if the post isn't given that way (e.g. a gated post), so that the caller
+        falls back to the web info query."""
+        try:
+            resp = self._context.doc_id_graphql_query(
+                "27130156389949648",
+                {"media_id": str(Post.shortcode_to_mediaid(self.shortcode))},
+                web_api=True,
+            )
+        except QueryReturnedNotFoundException:
+            raise
+        except (BadResponseException, ConnectionException) as err:
+            self._context.log("Logged-out post query failed ({}), using the web info query.".format(err))
+            return None
+        media = ((resp.get("data") or {}).get("xig_polaris_media") or {}).get("if_not_gated_logged_out")
+        return media if isinstance(media, dict) and media.get("media_type") else None
 
     @property
     def _full_metadata(self) -> Dict[str, Any]:
