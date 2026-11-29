@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 # Ensure we can import instaloader
 sys.path.insert(0, os.getcwd())
 
-from instaloader.instaloader import _ArbitraryItemFormatter, PostSidecarNode, Post
+from instaloader.instaloader import Instaloader, _ArbitraryItemFormatter, PostSidecarNode, Post
 from instaloader.structures import PostSidecarNode as StructPostSidecarNode
 
 class TestNewFeatures(unittest.TestCase):
@@ -105,6 +105,77 @@ class TestNewFeatures(unittest.TestCase):
         # Test with Path object
         from pathlib import Path
         self.assertEqual(formatter.format("{target_base}", target=Path("mm.91_") / ":tagged"), "mm.91_")
+
+    def test_normalize_post_data_preserves_carousel_item_id(self):
+        normalized = Post._normalize_post_data({
+            "media_type": 8,
+            "code": "ABC123",
+            "pk": "900001",
+            "taken_at": 1700000000,
+            "user": {"pk": "42", "username": "alice"},
+            "carousel_media": [
+                {
+                    "media_type": 1,
+                    "pk": 900010,
+                    "id": "900010_42",
+                    "code": "ITEM1",
+                    "image_versions2": {"candidates": [{"url": "https://example.com/1.jpg"}]},
+                },
+                {
+                    "media_type": 1,
+                    "id": "900020",
+                    "code": "ITEM2",
+                    "image_versions2": {"candidates": [{"url": "https://example.com/2.jpg"}]},
+                },
+            ],
+        })
+        edges = normalized["edge_sidecar_to_children"]["edges"]
+        self.assertEqual(edges[0]["node"]["id"], "900010")
+        self.assertEqual(edges[1]["node"]["id"], "900020")
+
+    def test_download_post_sidecar_fileId_fallback(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmpdir:
+            loader = Instaloader(
+                sleep=False,
+                quiet=True,
+                save_metadata=False,
+                post_metadata_txt_pattern="",
+                filename_pattern="{fileId|mediaid}_{owner_id}",
+                dirname_pattern=os.path.join(tmpdir, "{target}"),
+                iphone_support=False,
+            )
+            post = MagicMock(spec=Post)
+            post.typename = "GraphSidecar"
+            post.is_video = False
+            post.mediacount = 2
+            post.mediaid = 777777
+            post.owner_id = 5651211725
+            post.url = "https://example.com/cover.jpg"
+            post.date_local = datetime(2026, 11, 28, 14, 23, 57)
+            post.get_is_videos.return_value = [False, False]
+            post.get_sidecar_nodes.return_value = [
+                StructPostSidecarNode(is_video=False, display_url="https://example.com/1.jpg", video_url=None, id="888881"),
+                StructPostSidecarNode(is_video=False, display_url="https://example.com/2.jpg", video_url=None, id=None),
+            ]
+
+            recorded = []
+            loader.download_pic = lambda filename, url, mtime, filename_suffix=None, _attempt=1: (
+                recorded.append((filename, filename_suffix)) or True
+            )
+            try:
+                loader.download_post(post, target="yutong0920")
+            finally:
+                loader.close()
+
+            expected_dir = os.path.join(tmpdir, "yutong0920")
+            self.assertEqual(
+                recorded,
+                [
+                    (os.path.join(expected_dir, "888881_5651211725"), None),
+                    (os.path.join(expected_dir, "777777_5651211725"), "2"),
+                ],
+            )
 
 if __name__ == '__main__':
     unittest.main()

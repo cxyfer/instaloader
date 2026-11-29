@@ -335,6 +335,9 @@ class Post:
                     "__typename": media_types.get(item_type, "GraphImage"),
                     "is_video": item_type == 2,
                 }
+                item_id = item.get("pk") if item.get("pk") is not None else item.get("id")
+                if item_id is not None:
+                    node["id"] = str(item_id)
                 item_candidates = (item.get("image_versions2") or {}).get("candidates") or []
                 node["display_url"] = item_candidates[0]["url"] if item_candidates else ""
                 item_videos = item.get("video_versions") or []

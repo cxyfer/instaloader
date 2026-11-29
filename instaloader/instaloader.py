@@ -828,15 +828,15 @@ class Instaloader:
                     ):
                         suffix: Optional[str] = str(edge_number)
                         if (format_string_contains_key(self.filename_pattern, 'filename') or
-                                format_string_contains_key(self.filename_pattern, 'fileId')):
+                                (format_string_contains_key(self.filename_pattern, 'fileId') and sidecar_node.id)):
                             suffix = None
+                        file_id_value = str(sidecar_node.id) if sidecar_node.id else str(post.mediaid)
                         video_url = sidecar_node.video_url
                         if self.download_pictures and (video_url is None or self.download_video_thumbnails):
                             # pylint:disable=cell-var-from-loop
                             sidecar_filename = self.__prepare_filename(filename_template,
                                                                        lambda: sidecar_node.display_url)
-                            if sidecar_node.id:
-                                sidecar_filename = re.sub(r'\{fileId(?:\|[^}]*)?\}', str(sidecar_node.id), sidecar_filename)
+                            sidecar_filename = re.sub(r'\{fileId(?:\|[^}]*)?\}', file_id_value, sidecar_filename)
                             # Download sidecar picture or video thumbnail (--no-pictures implies --no-video-thumbnails)
                             downloaded &= self.download_pic(filename=sidecar_filename, url=sidecar_node.display_url,
                                                             mtime=post.date_local, filename_suffix=suffix)
@@ -844,8 +844,7 @@ class Instaloader:
                             # pylint:disable=cell-var-from-loop
                             sidecar_filename = self.__prepare_filename(filename_template,
                                                                        lambda: video_url)
-                            if sidecar_node.id:
-                                sidecar_filename = re.sub(r'\{fileId(?:\|[^}]*)?\}', str(sidecar_node.id), sidecar_filename)
+                            sidecar_filename = re.sub(r'\{fileId(?:\|[^}]*)?\}', file_id_value, sidecar_filename)
                             # Download sidecar video if desired
                             downloaded &= self.download_pic(filename=sidecar_filename, url=video_url,
                                                             mtime=post.date_local, filename_suffix=suffix)
